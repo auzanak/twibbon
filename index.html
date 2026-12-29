@@ -151,8 +151,8 @@
       <input type="file" id="photoInput" accept="image/png, image/jpeg, image/webp" />
 
       <label style="justify-content:flex-start;gap:8px;cursor:pointer">
-        <input type="checkbox" id="removeBgToggle" checked />
-        Hapus latar belakang otomatis
+        <input type="checkbox" id="removeBgToggle" autocomplete="off" />
+        Hapus latar belakang foto
       </label>
 
       <div>
@@ -396,6 +396,8 @@
       const file = e.target.files[0];
       if (!file) return;
       const img = await loadImage(file);
+      // Foto pengganti mulai dari versi asli; latar baru dihapus kalau dicentang lagi
+      if (originalImg) removeBgToggle.checked = false;
       originalFile = file;
       originalImg = img;
       cutoutImg = null;
