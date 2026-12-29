@@ -78,6 +78,13 @@
       justify-content: space-between;
       margin-bottom: 4px;
     }
+    input[type="text"] {
+      width: 100%;
+      padding: 10px;
+      border: 1.5px solid #94a3b8;
+      border-radius: 10px;
+      font-size: 1rem;
+    }
     input[type="range"] {
       width: 100%;
       accent-color: #4c1d95;
@@ -142,6 +149,21 @@
       <input type="file" id="photoInput" accept="image/png, image/jpeg, image/webp" />
 
       <div>
+        <label for="nameInput">Nama</label>
+        <input type="text" id="nameInput" maxlength="60" placeholder="Contoh: dr. Nama Lengkap" />
+      </div>
+
+      <div>
+        <label for="nameYRange">Posisi Nama (atas/bawah)</label>
+        <input type="range" id="nameYRange" min="60" max="1040" step="1" value="800" />
+      </div>
+
+      <div>
+        <label for="nameXRange">Posisi Nama (kiri/kanan)</label>
+        <input type="range" id="nameXRange" min="60" max="1020" step="1" value="540" />
+      </div>
+
+      <div>
         <label for="zoomRange">Zoom Foto <span id="zoomVal">100%</span></label>
         <input type="range" id="zoomRange" min="0.5" max="3" step="0.01" value="1" />
       </div>
@@ -172,9 +194,12 @@
     const resetBtn = document.getElementById('resetBtn');
     const downloadBtn = document.getElementById('downloadBtn');
     const statusText = document.getElementById('statusText');
+    const nameInput = document.getElementById('nameInput');
+    const nameYRange = document.getElementById('nameYRange');
+    const nameXRange = document.getElementById('nameXRange');
 
-    // Area lubang folder (x, y, width, height, corner radius) pada kanvas 1080x1080.
-    // Sesuaikan jika posisi lubang di frame.png sedikit bergeser.
+    // Area foto (x, y, width, height, corner radius) pada kanvas 1080x1080.
+    // Sesuaikan jika foto tidak pas dengan desain frame.png.
     const FRAME_BOX = { x: 54, y: 102, w: 940, h: 745, r: 36 };
 
     const state = {
@@ -202,26 +227,43 @@
     };
     frameImg.src = './frame.png';
 
-    function drawRoundedRectPath(x, y, w, h, r) {
+    // Area potong foto: sisi kiri, kanan, dan bawah mengikuti FRAME_BOX,
+    // bagian atas terbuka sampai tepi kanvas.
+    function drawPhotoClipPath() {
+      const { x, y, w, h, r } = FRAME_BOX;
       ctx.beginPath();
-      if (ctx.roundRect) {
-        ctx.roundRect(x, y, w, h, r);
-      } else {
-        ctx.moveTo(x + r, y);
-        ctx.arcTo(x + w, y, x + w, y + h, r);
-        ctx.arcTo(x + w, y + h, x, y + h, r);
-        ctx.arcTo(x, y + h, x, y, r);
-        ctx.arcTo(x, y, x + w, y, r);
-        ctx.closePath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + w, 0);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, 0, r);
+      ctx.closePath();
+    }
+
+    // Posisi awal: bagian atas foto sejajar dengan atas FRAME_BOX
+    function resetPosition() {
+      state.scale = 1;
+      state.offsetX = 0;
+      state.offsetY = 0;
+      if (state.userImg) {
+        const img = state.userImg;
+        const baseScale = Math.max(FRAME_BOX.w / img.width, FRAME_BOX.h / img.height);
+        state.offsetY = (img.height * baseScale - FRAME_BOX.h) / 2;
       }
+      zoomRange.value = 1;
+      zoomVal.textContent = '100%';
     }
 
     function render() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // 1. Area clip folder: foto pengguna + gradasi ungu di atas foto
+      // 1. Layer paling bawah: frame.png
+      if (frameLoaded) {
+        ctx.drawImage(frameImg, 0, 0, canvas.width, canvas.height);
+      }
+
+      // 2. Di atas frame: foto pengguna, dipotong sesuai area FRAME_BOX
       ctx.save();
-      drawRoundedRectPath(FRAME_BOX.x, FRAME_BOX.y, FRAME_BOX.w, FRAME_BOX.h, FRAME_BOX.r);
+      drawPhotoClipPath();
       ctx.clip();
 
       if (state.userImg) {
@@ -241,7 +283,7 @@
         ctx.fillText('Upload foto PNG/JPG untuk mulai', canvas.width / 2, FRAME_BOX.y + FRAME_BOX.h / 2);
       }
 
-      // 2. Gradasi ungu bawaan Canvas di atas foto
+      // 3. Gradasi ungu di atas foto
       ctx.globalAlpha = state.gradOpacity;
       const g = ctx.createLinearGradient(0, FRAME_BOX.y + FRAME_BOX.h * 0.35, 0, FRAME_BOX.y + FRAME_BOX.h);
       g.addColorStop(0, 'rgba(109, 40, 217, 0)');
@@ -251,10 +293,28 @@
       ctx.fillRect(FRAME_BOX.x, FRAME_BOX.y, FRAME_BOX.w, FRAME_BOX.h);
       ctx.restore();
 
-      // 3. Layer paling atas: frame.png dari repo
-      if (frameLoaded) {
-        ctx.drawImage(frameImg, 0, 0, canvas.width, canvas.height);
+      // 4. Nama, paling atas. Huruf mengecil otomatis jika terlalu panjang.
+      drawName();
+    }
+
+    function drawName() {
+      const name = nameInput.value.trim();
+      if (!name) return;
+      const maxWidth = FRAME_BOX.w - 80;
+      let size = 52;
+      ctx.save();
+      ctx.font = `bold ${size}px system-ui, sans-serif`;
+      while (ctx.measureText(name).width > maxWidth && size > 24) {
+        size -= 2;
+        ctx.font = `bold ${size}px system-ui, sans-serif`;
       }
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = 'rgba(30, 10, 70, 0.85)';
+      ctx.shadowBlur = 10;
+      ctx.fillText(name, Number(nameXRange.value), Number(nameYRange.value), maxWidth);
+      ctx.restore();
     }
 
     photoInput.addEventListener('change', (e) => {
@@ -265,11 +325,7 @@
         const img = new Image();
         img.onload = () => {
           state.userImg = img;
-          state.scale = 1;
-          state.offsetX = 0;
-          state.offsetY = 0;
-          zoomRange.value = 1;
-          zoomVal.textContent = '100%';
+          resetPosition();
           downloadBtn.disabled = false;
           render();
         };
@@ -277,6 +333,10 @@
       };
       reader.readAsDataURL(file);
     });
+
+    nameInput.addEventListener('input', render);
+    nameYRange.addEventListener('input', render);
+    nameXRange.addEventListener('input', render);
 
     zoomRange.addEventListener('input', () => {
       state.scale = parseFloat(zoomRange.value);
@@ -291,11 +351,7 @@
     });
 
     resetBtn.addEventListener('click', () => {
-      state.scale = 1;
-      state.offsetX = 0;
-      state.offsetY = 0;
-      zoomRange.value = 1;
-      zoomVal.textContent = '100%';
+      resetPosition();
       render();
     });
 
