@@ -78,7 +78,9 @@
       justify-content: space-between;
       margin-bottom: 4px;
     }
-    input[type="text"] {
+    textarea {
+      display: block;
+      resize: none;
       width: 100%;
       padding: 10px;
       border: 1.5px solid #94a3b8;
@@ -148,9 +150,14 @@
     <div class="controls">
       <input type="file" id="photoInput" accept="image/png, image/jpeg, image/webp" />
 
+      <label style="justify-content:flex-start;gap:8px;cursor:pointer">
+        <input type="checkbox" id="removeBgToggle" checked />
+        Hapus latar belakang otomatis
+      </label>
+
       <div>
         <label for="nameInput">Nama</label>
-        <input type="text" id="nameInput" maxlength="60" placeholder="Contoh: dr. Nama Lengkap" />
+        <textarea id="nameInput" rows="2" maxlength="60" placeholder="Contoh: dr. Nama Lengkap (Enter untuk baris kedua)"></textarea>
       </div>
 
       <div>
@@ -160,7 +167,7 @@
 
       <div>
         <label for="nameXRange">Posisi Nama (kiri/kanan)</label>
-        <input type="range" id="nameXRange" min="60" max="1020" step="1" value="540" />
+        <input type="range" id="nameXRange" min="60" max="900" step="1" value="94" />
       </div>
 
       <div>
@@ -298,43 +305,112 @@
     }
 
     function drawName() {
-      const name = nameInput.value.trim();
-      if (!name) return;
+      // Baris yang dipisah dengan Enter; baris ketiga dan seterusnya digabung ke baris kedua
+      const typed = nameInput.value.split('\n').map((t) => t.trim().replace(/\s+/g, ' ')).filter(Boolean);
+      if (!typed.length) return;
+      const manual = typed.length > 1 ? [typed[0], typed.slice(1).join(' ')] : typed;
       const maxWidth = FRAME_BOX.w - 80;
       let size = 52;
       ctx.save();
-      ctx.font = `bold ${size}px system-ui, sans-serif`;
-      while (ctx.measureText(name).width > maxWidth && size > 24) {
-        size -= 2;
-        ctx.font = `bold ${size}px system-ui, sans-serif`;
+      const setFont = () => { ctx.font = `bold ${size}px system-ui, sans-serif`; };
+      const widest = (lines) => Math.max(...lines.map((t) => ctx.measureText(t).width));
+      setFont();
+
+      // Jika tidak muat satu baris, bagi di spasi yang hasilnya paling seimbang
+      let lines = manual;
+      if (manual.length === 1 && widest(lines) > maxWidth) {
+        const words = manual[0].split(' ');
+        for (let i = 1; i < words.length; i++) {
+          const option = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+          if (lines.length === 1 || widest(option) < widest(lines)) lines = option;
+        }
       }
-      ctx.textAlign = 'center';
+
+      // Kalau masih terlalu lebar, baru hurufnya dikecilkan
+      while (widest(lines) > maxWidth && size > 24) {
+        size -= 2;
+        setFont();
+      }
+
+      ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#ffffff';
       ctx.shadowColor = 'rgba(30, 10, 70, 0.85)';
       ctx.shadowBlur = 10;
-      ctx.fillText(name, Number(nameXRange.value), Number(nameYRange.value), maxWidth);
+      const lineHeight = size * 1.2;
+      const startY = Number(nameYRange.value) - (lineHeight * (lines.length - 1)) / 2;
+      lines.forEach((line, i) => {
+        ctx.fillText(line, Number(nameXRange.value), startY + i * lineHeight, maxWidth);
+      });
       ctx.restore();
     }
 
-    photoInput.addEventListener('change', (e) => {
+    const removeBgToggle = document.getElementById('removeBgToggle');
+    const BG_LIB = 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.8/+esm';
+    let originalFile = null;
+    let originalImg = null;
+    let cutoutImg = null;
+    let job = 0; // menandai proses terbaru, hasil lama diabaikan
+
+    function loadImage(blob) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Gambar tidak bisa dibaca')); };
+        img.src = url;
+      });
+    }
+
+    // Tampilkan foto asli atau hasil hapus latar sesuai pilihan
+    async function updatePhoto() {
+      const current = ++job;
+      statusText.textContent = '';
+      if (!originalImg) return;
+
+      if (removeBgToggle.checked && !cutoutImg) {
+        state.userImg = originalImg;
+        render();
+        downloadBtn.disabled = true;
+        statusText.textContent = 'Menghapus latar belakang... pertama kali bisa agak lama.';
+        try {
+          const { removeBackground } = await import(BG_LIB);
+          const result = await loadImage(await removeBackground(originalFile));
+          if (current !== job) return;
+          cutoutImg = result;
+          statusText.textContent = '';
+        } catch (err) {
+          console.error(err);
+          if (current !== job) return;
+          statusText.textContent = 'Latar belakang gagal dihapus, foto asli yang dipakai. Cek koneksi lalu centang ulang.';
+          removeBgToggle.checked = false;
+        }
+      }
+
+      state.userImg = removeBgToggle.checked ? cutoutImg : originalImg;
+      downloadBtn.disabled = false;
+      render();
+    }
+
+    photoInput.addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          state.userImg = img;
-          resetPosition();
-          downloadBtn.disabled = false;
-          render();
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
+      const img = await loadImage(file);
+      originalFile = file;
+      originalImg = img;
+      cutoutImg = null;
+      state.userImg = img;
+      resetPosition();
+      updatePhoto();
     });
 
+    removeBgToggle.addEventListener('change', updatePhoto);
+
     nameInput.addEventListener('input', render);
+    // Batasi dua baris
+    nameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && nameInput.value.includes('\n')) e.preventDefault();
+    });
     nameYRange.addEventListener('input', render);
     nameXRange.addEventListener('input', render);
 
