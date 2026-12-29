@@ -176,7 +176,7 @@
       </div>
 
       <div>
-        <label for="gradRange">Kepekatan Gradasi Ungu <span id="gradVal">65%</span></label>
+        <label for="gradRange">Kepekatan Gradasi Biru <span id="gradVal">65%</span></label>
         <input type="range" id="gradRange" min="0" max="1" step="0.01" value="0.65" />
       </div>
 
@@ -232,7 +232,7 @@
       statusText.textContent = 'Pastikan file frame.png ada di folder yang sama dengan index.html.';
       render();
     };
-    frameImg.src = './frame.png';
+    frameImg.src = './frame.png?v=2'; // naikkan angkanya setiap frame.png diganti
 
     // Area potong foto: sisi kiri, kanan, dan bawah mengikuti FRAME_BOX,
     // bagian atas terbuka sampai tepi kanvas.
@@ -290,12 +290,12 @@
         ctx.fillText('Upload foto PNG/JPG untuk mulai', canvas.width / 2, FRAME_BOX.y + FRAME_BOX.h / 2);
       }
 
-      // 3. Gradasi ungu di atas foto
+      // 3. Gradasi biru di atas foto
       ctx.globalAlpha = state.gradOpacity;
       const g = ctx.createLinearGradient(0, FRAME_BOX.y + FRAME_BOX.h * 0.35, 0, FRAME_BOX.y + FRAME_BOX.h);
-      g.addColorStop(0, 'rgba(109, 40, 217, 0)');
-      g.addColorStop(0.55, 'rgba(76, 29, 149, 0.55)');
-      g.addColorStop(1, 'rgba(46, 16, 101, 1)');
+      g.addColorStop(0, 'rgba(0, 110, 190, 0)');
+      g.addColorStop(0.55, 'rgba(6, 55, 130, 0.55)');
+      g.addColorStop(1, 'rgba(8, 10, 120, 1)');
       ctx.fillStyle = g;
       ctx.fillRect(FRAME_BOX.x, FRAME_BOX.y, FRAME_BOX.w, FRAME_BOX.h);
       ctx.restore();
@@ -335,7 +335,7 @@
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#ffffff';
-      ctx.shadowColor = 'rgba(30, 10, 70, 0.85)';
+      ctx.shadowColor = 'rgba(5, 10, 70, 0.85)';
       ctx.shadowBlur = 10;
       const lineHeight = size * 1.2;
       const startY = Number(nameYRange.value) - (lineHeight * (lines.length - 1)) / 2;
@@ -433,11 +433,44 @@
       render();
     });
 
-    downloadBtn.addEventListener('click', () => {
+    function saveFile(blob) {
+      const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.download = 'twibbon-fk-usk.png';
-      link.href = canvas.toDataURL('image/png');
+      link.href = url;
+      document.body.appendChild(link);
       link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+
+    async function deliver(blob) {
+      if (!blob) {
+        statusText.textContent = 'Gambar gagal dibuat. Coba lagi.';
+        return;
+      }
+      // Di HP, pakai menu bagikan supaya bisa langsung disimpan ke galeri
+      const file = new File([blob], 'twibbon-fk-usk.png', { type: 'image/png' });
+      if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file] });
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return; // ditutup pengguna
+        }
+      }
+      saveFile(blob);
+      statusText.textContent = 'Kalau file tidak muncul, buka halaman ini di Chrome atau Safari.';
+    }
+
+    downloadBtn.addEventListener('click', () => {
+      statusText.textContent = '';
+      try {
+        canvas.toBlob(deliver, 'image/png');
+      } catch (err) {
+        console.error(err);
+        statusText.textContent = 'Download diblokir browser. Buka lewat link situs, bukan langsung dari file.';
+      }
     });
 
     function getPointerPos(e) {
