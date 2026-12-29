@@ -4,586 +4,315 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Twibbon Generator — Cardiology & Vascular Residency FK USK</title>
-  <!-- Memuat Tailwind CSS untuk desain modern & responsif -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Memuat font Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      margin: 0;
+      padding: 24px 16px;
+      background: #f1f5f9;
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
     }
-    /* Kustomisasi tampilan slider agar nyaman di desktop & mobile */
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      height: 6px;
-      border-radius: 9999px;
-      background: #e2e8f0;
-      outline: none;
+    .card {
+      width: 100%;
+      max-width: 520px;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
     }
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 18px;
-      height: 18px;
-      border-radius: 9999px;
-      background: #4c1d95;
-      border: 2px solid #ffffff;
-      box-shadow: 0 2px 6px rgba(76, 29, 149, 0.35);
-      cursor: pointer;
+    h1 {
+      font-size: 1.2rem;
+      margin: 0 0 4px;
+      text-align: center;
+      color: #1e1b4b;
     }
-    input[type="range"]::-moz-range-thumb {
-      width: 18px;
-      height: 18px;
-      border-radius: 9999px;
-      background: #4c1d95;
-      border: 2px solid #ffffff;
-      box-shadow: 0 2px 6px rgba(76, 29, 149, 0.35);
-      cursor: pointer;
+    .subtitle {
+      font-size: 0.85rem;
+      color: #64748b;
+      text-align: center;
+      margin: 0 0 16px;
     }
-    /* Pola kotak-kotak transparan untuk kanvas */
-    .checker-bg {
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+      background-color: #e2e8f0;
+      /* Latar kotak-kotak halus agar area transparan terlihat jelas */
       background-image:
-        linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
-        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
-        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
-      background-size: 20px 20px;
-      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
-      background-color: #f8fafc;
+        linear-gradient(45deg, #cbd5e1 25%, transparent 25%),
+        linear-gradient(-45deg, #cbd5e1 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #cbd5e1 75%),
+        linear-gradient(-45deg, transparent 75%, #cbd5e1 75%);
+      background-size: 24px 24px;
+      background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+      cursor: grab;
+      touch-action: none;
+    }
+    .canvas-wrap:active { cursor: grabbing; }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .hint {
+      font-size: 0.78rem;
+      color: #64748b;
+      text-align: center;
+      margin: 8px 0 0;
+    }
+    .controls {
+      margin-top: 16px;
+      display: grid;
+      gap: 12px;
+    }
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #4c1d95;
+    }
+    input[type="file"] {
+      width: 100%;
+      padding: 10px;
+      border: 1.5px dashed #94a3b8;
+      border-radius: 10px;
+      background: #f8fafc;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    button:hover:not(:disabled) { opacity: 0.92; }
+    #resetBtn {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    #downloadBtn {
+      background: #4c1d95;
+      color: #ffffff;
+    }
+    #downloadBtn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .status {
+      font-size: 0.78rem;
+      color: #b45309;
+      text-align: center;
+      margin-top: 10px;
+      min-height: 1.1em;
     }
   </style>
 </head>
-<body class="min-h-screen bg-gradient-to-br from-slate-100 via-sky-50 to-indigo-50 text-slate-800 antialiased">
+<body>
+  <div class="card">
+    <h1>Twibbon Generator</h1>
+    <p class="subtitle">Cardiology &amp; Vascular Residency FK USK</p>
 
-  <!-- Container utama -->
-  <div class="mx-auto max-w-5xl px-4 py-6 sm:py-10">
-    <!-- Header -->
-    <header class="mb-6 text-center sm:mb-8">
-      <div class="inline-flex items-center gap-2 rounded-full bg-indigo-100 px-3.5 py-1 text-xs font-semibold text-indigo-800 mb-3">
-        <span class="h-2 w-2 rounded-full bg-indigo-600"></span>
-        Preview Interaktif 1080 × 1080
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="canvas" width="1080" height="1080"></canvas>
+    </div>
+    <p class="hint">Geser foto langsung di atas kanvas untuk mengatur posisi.</p>
+
+    <div class="controls">
+      <input type="file" id="photoInput" accept="image/png, image/jpeg, image/webp" />
+
+      <div>
+        <label for="zoomRange">Zoom Foto <span id="zoomVal">100%</span></label>
+        <input type="range" id="zoomRange" min="0.5" max="3" step="0.01" value="1" />
       </div>
-      <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-        Twibbon Generator
-      </h1>
-      <p class="mt-1 text-sm font-medium text-indigo-900/80 sm:text-base">
-        Cardiology &amp; Vascular Residency FK USK
-      </p>
-    </header>
 
-    <!-- Grid Utama: Kiri Kanvas Preview, Kanan Panel Kontrol -->
-    <main class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+      <div>
+        <label for="gradRange">Kepekatan Gradasi Ungu <span id="gradVal">65%</span></label>
+        <input type="range" id="gradRange" min="0" max="1" step="0.01" value="0.65" />
+      </div>
 
-      <!-- Area Preview Kanvas -->
-      <section class="lg:col-span-7">
-        <div class="rounded-2xl bg-white p-3 shadow-xl shadow-slate-200/70 ring-1 ring-slate-200/60 sm:p-4">
-          <div
-            id="canvasWrap"
-            class="checker-bg relative w-full aspect-square overflow-hidden rounded-xl cursor-grab active:cursor-grabbing select-none"
-            style="touch-action: none;"
-          >
-            <!-- Kanvas internal 1080x1080 untuk kualitas ekspor tinggi -->
-            <canvas id="twibbonCanvas" width="1080" height="1080" class="block h-full w-full"></canvas>
-          </div>
-          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500">
-            <span class="flex items-center gap-1.5">
-              <svg class="h-4 w-4 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11" />
-              </svg>
-              Geser foto langsung di kanvas (mouse / sentuh)
-            </span>
-            <span id="frameBadge" class="rounded-full bg-slate-100 px-2.5 py-0.5 font-medium text-slate-600">
-              Frame: Default Preview
-            </span>
-          </div>
-        </div>
-      </section>
+      <div class="btn-row">
+        <button type="button" id="resetBtn">Reset Posisi</button>
+        <button type="button" id="downloadBtn" disabled>Download PNG</button>
+      </div>
+    </div>
 
-      <!-- Panel Kontrol -->
-      <aside class="lg:col-span-5">
-        <div class="space-y-5 rounded-2xl bg-white p-5 shadow-xl shadow-slate-200/70 ring-1 ring-slate-200/60 sm:p-6">
-
-          <!-- 1. Upload Foto Pengguna -->
-          <div>
-            <label for="photoInput" class="mb-2 block text-sm font-semibold text-slate-800">
-              1. Upload Foto (PNG / JPG)
-            </label>
-            <label
-              for="photoInput"
-              class="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-indigo-200 bg-indigo-50/50 px-4 py-4 text-center transition hover:border-indigo-400 hover:bg-indigo-50"
-            >
-              <svg class="mb-1.5 h-7 w-7 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-              <span id="photoFileName" class="text-sm font-semibold text-indigo-900">Pilih Foto dari Perangkat</span>
-              <span class="mt-0.5 text-xs text-slate-500">Foto akan tampil di dalam bingkai folder</span>
-            </label>
-            <input id="photoInput" type="file" accept="image/png,image/jpeg,image/webp" class="hidden" />
-          </div>
-
-          <!-- 2. Upload Frame Opsional -->
-          <div>
-            <div class="mb-2 flex items-center justify-between">
-              <label for="frameInput" class="text-sm font-semibold text-slate-800">
-                2. Upload <code class="rounded bg-slate-100 px-1 py-0.5 text-xs text-indigo-700">frame.png</code> (Opsional)
-              </label>
-              <button
-                type="button"
-                id="clearFrameBtn"
-                class="hidden text-xs font-semibold text-rose-600 hover:text-rose-700"
-              >
-                Pakai Default
-              </button>
-            </div>
-            <label
-              for="frameInput"
-              class="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50/40"
-            >
-              <span id="frameFileName" class="truncate pr-2">Gunakan bingkai PNG transparan sendiri...</span>
-              <span class="shrink-0 rounded-lg bg-white px-2.5 py-1 font-semibold text-indigo-700 shadow-sm ring-1 ring-slate-200">
-                Pilih PNG
-              </span>
-            </label>
-            <input id="frameInput" type="file" accept="image/png" class="hidden" />
-          </div>
-
-          <hr class="border-slate-100" />
-
-          <!-- 3. Slider Zoom Foto -->
-          <div>
-            <div class="mb-2 flex items-center justify-between">
-              <label for="zoomRange" class="text-sm font-semibold text-slate-800">Zoom Foto</label>
-              <span id="zoomVal" class="rounded-md bg-indigo-50 px-2 py-0.5 text-xs font-bold text-indigo-800">100%</span>
-            </div>
-            <input id="zoomRange" type="range" min="50" max="300" step="1" value="100" class="w-full" />
-            <div class="mt-1 flex justify-between text-[11px] text-slate-400">
-              <span>50%</span>
-              <span>300%</span>
-            </div>
-          </div>
-
-          <!-- 4. Slider Kepekatan Gradasi Ungu -->
-          <div>
-            <div class="mb-2 flex items-center justify-between">
-              <label for="gradRange" class="text-sm font-semibold text-slate-800">Kepekatan Gradasi Ungu</label>
-              <span id="gradVal" class="rounded-md bg-purple-50 px-2 py-0.5 text-xs font-bold text-purple-800">70%</span>
-            </div>
-            <input id="gradRange" type="range" min="0" max="100" step="1" value="70" class="w-full" />
-            <div class="mt-1 flex justify-between text-[11px] text-slate-400">
-              <span>0% (Transparan)</span>
-              <span>100% (Pekat)</span>
-            </div>
-          </div>
-
-          <!-- Pesan Status / Notifikasi Inline (Pengganti alert) -->
-          <div id="statusBox" class="hidden rounded-xl border px-3.5 py-2.5 text-xs font-medium"></div>
-
-          <!-- 5. Tombol Aksi -->
-          <div class="grid grid-cols-2 gap-3 pt-1">
-            <button
-              type="button"
-              id="resetBtn"
-              class="rounded-xl bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-200 active:scale-[0.99]"
-            >
-              Reset Posisi
-            </button>
-            <button
-              type="button"
-              id="downloadBtn"
-              class="rounded-xl bg-gradient-to-r from-indigo-900 to-purple-800 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-indigo-900/20 transition hover:from-indigo-800 hover:to-purple-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Download PNG
-            </button>
-          </div>
-
-          <p class="text-center text-[11px] leading-relaxed text-slate-400">
-            Semua pemrosesan foto dilakukan langsung di browser Anda (tidak diunggah ke server mana pun).
-          </p>
-        </div>
-      </aside>
-    </main>
+    <p class="status" id="statusText"></p>
   </div>
 
   <script>
-    /**
-     * Twibbon Generator — Cardiology & Vascular Residency FK USK
-     * Seluruh proses rendering menggunakan HTML5 Canvas 1080x1080.
-     */
-    const canvas = document.getElementById('twibbonCanvas');
+    const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
 
-    // Elemen UI
     const photoInput = document.getElementById('photoInput');
-    const frameInput = document.getElementById('frameInput');
-    const clearFrameBtn = document.getElementById('clearFrameBtn');
-    const photoFileName = document.getElementById('photoFileName');
-    const frameFileName = document.getElementById('frameFileName');
-    const frameBadge = document.getElementById('frameBadge');
     const zoomRange = document.getElementById('zoomRange');
-    const zoomVal = document.getElementById('zoomVal');
     const gradRange = document.getElementById('gradRange');
+    const zoomVal = document.getElementById('zoomVal');
     const gradVal = document.getElementById('gradVal');
     const resetBtn = document.getElementById('resetBtn');
     const downloadBtn = document.getElementById('downloadBtn');
-    const statusBox = document.getElementById('statusBox');
+    const statusText = document.getElementById('statusText');
 
-    // Dimensi kanvas resolusi tinggi
-    const SIZE = 1080;
+    // Area lubang folder (x, y, width, height, corner radius) pada kanvas 1080x1080.
+    // Sesuaikan jika posisi lubang di frame.png sedikit bergeser.
+    const FRAME_BOX = { x: 54, y: 102, w: 940, h: 745, r: 36 };
 
-    // Area lubang folder (untuk clip foto pengguna & gradasi ungu)
-    const FOLDER = {
-      x: 54,
-      y: 102,
-      w: 972,
-      h: 745,
-      r: 36,
-      tabW: 185,
-      tabH: 46,
-    };
-
-    // State aplikasi
     const state = {
       userImg: null,
-      customFrameImg: null,
-      scale: 1,         // 0.5 hingga 3.0
+      scale: 1,
       offsetX: 0,
       offsetY: 0,
-      gradOpacity: 0.7, // 0 hingga 1
+      gradOpacity: 0.65,
       dragging: false,
       lastX: 0,
       lastY: 0,
     };
 
-    /**
-     * Menampilkan notifikasi inline tanpa alert()
-     */
-    function showStatus(message, type = 'info') {
-      statusBox.textContent = message;
-      statusBox.className = 'rounded-xl border px-3.5 py-2.5 text-xs font-medium ';
-      if (type === 'success') {
-        statusBox.className += 'border-emerald-200 bg-emerald-50 text-emerald-800';
-      } else if (type === 'error') {
-        statusBox.className += 'border-rose-200 bg-rose-50 text-rose-800';
+    // Otomatis memuat frame.png dari folder yang sama di repositori
+    const frameImg = new Image();
+    let frameLoaded = false;
+    frameImg.onload = () => {
+      frameLoaded = true;
+      statusText.textContent = '';
+      render();
+    };
+    frameImg.onerror = () => {
+      statusText.textContent = 'Pastikan file frame.png ada di folder yang sama dengan index.html.';
+      render();
+    };
+    frameImg.src = './frame.png';
+
+    function drawRoundedRectPath(x, y, w, h, r) {
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(x, y, w, h, r);
       } else {
-        statusBox.className += 'border-indigo-200 bg-indigo-50 text-indigo-800';
-      }
-      statusBox.classList.remove('hidden');
-    }
-
-    /**
-     * Membuat path bentuk folder (dengan tab di kiri atas)
-     */
-    function traceFolderPath(c) {
-      const { x, y, w, h, r, tabW, tabH } = FOLDER;
-      const topY = y + tabH;
-      c.beginPath();
-      // Sudut kiri bawah tab
-      c.moveTo(x, topY + r);
-      c.quadraticCurveTo(x, topY, x + r, topY);
-      // Menuju tab atas kiri
-      c.lineTo(x + tabW - 24, topY);
-      c.quadraticCurveTo(x + tabW - 4, topY, x + tabW + 4, y + 20);
-      c.quadraticCurveTo(x + tabW + 12, y, x + tabW + 32, y);
-      // Sisi atas kanan folder
-      c.lineTo(x + w - r, y);
-      c.quadraticCurveTo(x + w, y, x + w, y + r);
-      // Sisi kanan ke bawah
-      c.lineTo(x + w, y + h - r);
-      c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-      // Sisi bawah menuju kiri
-      c.lineTo(x + r, y + h);
-      c.quadraticCurveTo(x, y + h, x, y + h - r);
-      c.closePath();
-    }
-
-    /**
-     * Menggambar latar belakang garis-garis biru muda (default preview)
-     */
-    function drawDefaultBackground(c) {
-      const bgGrad = c.createLinearGradient(0, 0, SIZE, SIZE);
-      bgGrad.addColorStop(0, '#dff1ff');
-      bgGrad.addColorStop(0.5, '#f6fbff');
-      bgGrad.addColorStop(1, '#dcefff');
-      c.fillStyle = bgGrad;
-      c.fillRect(0, 0, SIZE, SIZE);
-
-      // Garis-garis vertikal lembut
-      const stripeW = 48;
-      for (let i = 0; i < SIZE; i += stripeW) {
-        const sGrad = c.createLinearGradient(i, 0, i + stripeW, 0);
-        sGrad.addColorStop(0, 'rgba(186, 230, 253, 0.35)');
-        sGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.5)');
-        sGrad.addColorStop(1, 'rgba(186, 230, 253, 0.2)');
-        c.fillStyle = sGrad;
-        c.fillRect(i, 0, stripeW, SIZE);
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
       }
     }
 
-    /**
-     * Menggambar kotak label kiri bawah "CARDIOLOGY & VASCULAR RESIDENCY FK USK"
-     */
-    function drawDefaultLabelBox(c) {
-      const bx = 54;
-      const by = 780;
-      const bw = 415;
-      const bh = 200;
-      const br = 36;
-
-      c.save();
-      c.shadowColor = 'rgba(15, 23, 42, 0.35)';
-      c.shadowBlur = 24;
-      c.shadowOffsetY = 10;
-
-      const boxGrad = c.createLinearGradient(bx, by, bx, by + bh);
-      boxGrad.addColorStop(0, 'rgba(46, 16, 101, 0.92)');
-      boxGrad.addColorStop(1, 'rgba(18, 4, 62, 0.98)');
-
-      c.beginPath();
-      c.moveTo(bx, by);
-      c.lineTo(bx + bw, by);
-      c.lineTo(bx + bw, by + bh - br);
-      c.quadraticCurveTo(bx + bw, by + bh, bx + bw - br, by + bh);
-      c.lineTo(bx + br, by + bh);
-      c.quadraticCurveTo(bx, by + bh, bx, by + bh - br);
-      c.closePath();
-      c.fillStyle = boxGrad;
-      c.fill();
-      c.restore();
-
-      // Garis putih tipis di atas teks
-      c.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-      c.lineWidth = 3;
-      c.beginPath();
-      c.moveTo(bx + 28, by + 62);
-      c.lineTo(bx + bw - 34, by + 62);
-      c.stroke();
-
-      // Teks label
-      c.fillStyle = '#ffffff';
-      c.font = 'italic 600 28px Inter, system-ui, sans-serif';
-      c.textAlign = 'left';
-      c.fillText('CARDIOLOGY & VASCULAR', bx + 28, by + 106);
-      c.fillText('RESIDENCY FK USK', bx + 28, by + 142);
-
-      // Badge placeholder logo di kanan bawah
-      c.save();
-      c.fillStyle = 'rgba(15, 23, 42, 0.55)';
-      c.font = '700 26px Inter, system-ui, sans-serif';
-      c.textAlign = 'right';
-      c.fillText('USK  •  RSUZA', SIZE - 64, 915);
-      c.font = '500 16px Inter, system-ui, sans-serif';
-      c.fillStyle = 'rgba(51, 65, 85, 0.7)';
-      c.fillText('Area Logo Resmi (Frame Default)', SIZE - 64, 945);
-      c.restore();
-    }
-
-    /**
-     * Menggambar seluruh komposisi ke kanvas 1080x1080
-     */
     function render() {
-      try {
-        ctx.clearRect(0, 0, SIZE, SIZE);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        // Jika menggunakan frame default, gambar latar belakang garis-garis biru terlebih dahulu
-        if (!state.customFrameImg) {
-          drawDefaultBackground(ctx);
+      // 1. Area clip folder: foto pengguna + gradasi ungu di atas foto
+      ctx.save();
+      drawRoundedRectPath(FRAME_BOX.x, FRAME_BOX.y, FRAME_BOX.w, FRAME_BOX.h, FRAME_BOX.r);
+      ctx.clip();
 
-          // Bayangan lembut di sekitar bentuk folder
-          ctx.save();
-          ctx.shadowColor = 'rgba(15, 23, 42, 0.24)';
-          ctx.shadowBlur = 32;
-          ctx.shadowOffsetY = 12;
-          traceFolderPath(ctx);
-          ctx.fillStyle = '#0ea5e9';
-          ctx.fill();
-          ctx.restore();
-        }
+      if (state.userImg) {
+        const img = state.userImg;
+        const baseScale = Math.max(FRAME_BOX.w / img.width, FRAME_BOX.h / img.height);
+        const drawW = img.width * baseScale * state.scale;
+        const drawH = img.height * baseScale * state.scale;
+        const cx = FRAME_BOX.x + FRAME_BOX.w / 2 + state.offsetX;
+        const cy = FRAME_BOX.y + FRAME_BOX.h / 2 + state.offsetY;
+        ctx.drawImage(img, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
+      } else {
+        ctx.fillStyle = 'rgba(203, 213, 225, 0.75)';
+        ctx.fillRect(FRAME_BOX.x, FRAME_BOX.y, FRAME_BOX.w, FRAME_BOX.h);
+        ctx.fillStyle = '#334155';
+        ctx.font = 'bold 34px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Upload foto PNG/JPG untuk mulai', canvas.width / 2, FRAME_BOX.y + FRAME_BOX.h / 2);
+      }
 
-        // --- LAYER 1 & 2: FOTO PENGGUNA + GRADASI UNGU (di-clip dalam bentuk folder) ---
-        ctx.save();
-        traceFolderPath(ctx);
-        ctx.clip();
+      // 2. Gradasi ungu bawaan Canvas di atas foto
+      ctx.globalAlpha = state.gradOpacity;
+      const g = ctx.createLinearGradient(0, FRAME_BOX.y + FRAME_BOX.h * 0.35, 0, FRAME_BOX.y + FRAME_BOX.h);
+      g.addColorStop(0, 'rgba(109, 40, 217, 0)');
+      g.addColorStop(0.55, 'rgba(76, 29, 149, 0.55)');
+      g.addColorStop(1, 'rgba(46, 16, 101, 1)');
+      ctx.fillStyle = g;
+      ctx.fillRect(FRAME_BOX.x, FRAME_BOX.y, FRAME_BOX.w, FRAME_BOX.h);
+      ctx.restore();
 
-        // Isi dasar folder biru muda-tua (terlihat jika belum ada foto atau foto PNG transparan)
-        const folderBg = ctx.createLinearGradient(0, FOLDER.y, 0, FOLDER.y + FOLDER.h);
-        folderBg.addColorStop(0, '#0ea5e9');
-        folderBg.addColorStop(0.65, '#0369a1');
-        folderBg.addColorStop(1, '#1e1b4b');
-        ctx.fillStyle = folderBg;
-        ctx.fillRect(FOLDER.x, FOLDER.y, FOLDER.w, FOLDER.h);
-
-        // Gambar foto pengguna jika sudah diunggah
-        if (state.userImg) {
-          const img = state.userImg;
-          // Hitung skala cover agar foto pas mengisi area folder
-          const baseScale = Math.max(FOLDER.w / img.width, FOLDER.h / img.height);
-          const drawW = img.width * baseScale * state.scale;
-          const drawH = img.height * baseScale * state.scale;
-          const cx = FOLDER.x + FOLDER.w / 2 + state.offsetX;
-          const cy = FOLDER.y + FOLDER.h / 2 + state.offsetY;
-          ctx.drawImage(img, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
-        } else {
-          // Panduan visual di tengah folder sebelum foto diunggah
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
-          ctx.beginPath();
-          ctx.arc(SIZE / 2, FOLDER.y + FOLDER.h / 2 - 20, 74, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-          ctx.font = '700 34px Inter, system-ui, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('Upload Foto Anda', SIZE / 2, FOLDER.y + FOLDER.h / 2 + 100);
-          ctx.font = '500 22px Inter, system-ui, sans-serif';
-          ctx.fillStyle = 'rgba(224, 242, 254, 0.9)';
-          ctx.fillText('Foto akan tampil di belakang gradasi ungu', SIZE / 2, FOLDER.y + FOLDER.h / 2 + 138);
-        }
-
-        // Efek gradasi ungu di bagian bawah folder (di ATAS foto)
-        if (state.gradOpacity > 0) {
-          ctx.globalAlpha = state.gradOpacity;
-          const purpleGrad = ctx.createLinearGradient(
-            0,
-            FOLDER.y + FOLDER.h * 0.38,
-            0,
-            FOLDER.y + FOLDER.h
-          );
-          purpleGrad.addColorStop(0, 'rgba(109, 40, 217, 0)');
-          purpleGrad.addColorStop(0.55, 'rgba(76, 29, 149, 0.65)');
-          purpleGrad.addColorStop(1, 'rgba(24, 5, 72, 1)');
-          ctx.fillStyle = purpleGrad;
-          ctx.fillRect(FOLDER.x, FOLDER.y, FOLDER.w, FOLDER.h);
-          ctx.globalAlpha = 1;
-        }
-
-        ctx.restore();
-
-        // --- LAYER 3: FRAME OVERLAY (Custom frame.png atau Default Label) ---
-        if (state.customFrameImg) {
-          ctx.drawImage(state.customFrameImg, 0, 0, SIZE, SIZE);
-        } else {
-          // Outline tipis pada tepi folder agar tampak rapi
-          ctx.save();
-          traceFolderPath(ctx);
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-          ctx.lineWidth = 3;
-          ctx.stroke();
-          ctx.restore();
-
-          drawDefaultLabelBox(ctx);
-        }
-      } catch (err) {
-        console.error('Gagal merender kanvas:', err);
-        showStatus('Terjadi kesalahan saat menggambar preview.', 'error');
+      // 3. Layer paling atas: frame.png dari repo
+      if (frameLoaded) {
+        ctx.drawImage(frameImg, 0, 0, canvas.width, canvas.height);
       }
     }
 
-    /**
-     * Memuat gambar dari file input menjadi HTMLImageElement
-     */
-    function loadImageFromFile(file, callback) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => callback(img);
-        img.onerror = () => showStatus('File gambar tidak valid atau rusak.', 'error');
-        img.src = reader.result;
-      };
-      reader.onerror = () => showStatus('Gagal membaca file dari perangkat.', 'error');
-      reader.readAsDataURL(file);
-    }
-
-    // Event: Upload Foto Pengguna
     photoInput.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      loadImageFromFile(file, (img) => {
-        state.userImg = img;
-        state.scale = 1;
-        state.offsetX = 0;
-        state.offsetY = 0;
-        zoomRange.value = 100;
-        zoomVal.textContent = '100%';
-        photoFileName.textContent = file.name;
-        showStatus('Foto berhasil dimuat! Geser atau zoom untuk menyesuaikan posisi.', 'success');
-        render();
-      });
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          state.userImg = img;
+          state.scale = 1;
+          state.offsetX = 0;
+          state.offsetY = 0;
+          zoomRange.value = 1;
+          zoomVal.textContent = '100%';
+          downloadBtn.disabled = false;
+          render();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
     });
 
-    // Event: Upload Frame PNG Opsional
-    frameInput.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      loadImageFromFile(file, (img) => {
-        state.customFrameImg = img;
-        frameFileName.textContent = file.name;
-        frameBadge.textContent = 'Frame: Custom PNG';
-        clearFrameBtn.classList.remove('hidden');
-        showStatus('Frame PNG kustom berhasil diterapkan di lapisan paling atas.', 'success');
-        render();
-      });
-    });
-
-    // Event: Kembali ke Frame Default
-    clearFrameBtn.addEventListener('click', () => {
-      state.customFrameImg = null;
-      frameInput.value = '';
-      frameFileName.textContent = 'Gunakan bingkai PNG transparan sendiri...';
-      frameBadge.textContent = 'Frame: Default Preview';
-      clearFrameBtn.classList.add('hidden');
-      render();
-    });
-
-    // Event: Slider Zoom (50% - 300%)
     zoomRange.addEventListener('input', () => {
-      const val = parseInt(zoomRange.value, 10);
-      state.scale = val / 100;
-      zoomVal.textContent = `${val}%`;
+      state.scale = parseFloat(zoomRange.value);
+      zoomVal.textContent = `${Math.round(state.scale * 100)}%`;
       render();
     });
 
-    // Event: Slider Kepekatan Gradasi Ungu (0% - 100%)
     gradRange.addEventListener('input', () => {
-      const val = parseInt(gradRange.value, 10);
-      state.gradOpacity = val / 100;
-      gradVal.textContent = `${val}%`;
+      state.gradOpacity = parseFloat(gradRange.value);
+      gradVal.textContent = `${Math.round(state.gradOpacity * 100)}%`;
       render();
     });
 
-    // Event: Reset Posisi & Zoom
     resetBtn.addEventListener('click', () => {
       state.scale = 1;
       state.offsetX = 0;
       state.offsetY = 0;
-      zoomRange.value = 100;
+      zoomRange.value = 1;
       zoomVal.textContent = '100%';
-      showStatus('Posisi dan zoom foto telah direset ke tengah.', 'info');
       render();
     });
 
-    // Event: Download PNG 1080x1080
     downloadBtn.addEventListener('click', () => {
-      try {
-        const link = document.createElement('a');
-        link.download = 'twibbon-cardiology-fk-usk.png';
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-        showStatus('File PNG 1080×1080 berhasil dibuat dan diunduh!', 'success');
-      } catch (err) {
-        console.error(err);
-        showStatus('Gagal mengunduh gambar. Pastikan gambar bukan dari domain eksternal yang diblokir.', 'error');
-      }
+      const link = document.createElement('a');
+      link.download = 'twibbon-fk-usk.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
     });
 
-    // --- Interaksi Drag & Geser (Mouse & Touch) ---
     function getPointerPos(e) {
       const rect = canvas.getBoundingClientRect();
-      const point = e.touches && e.touches.length > 0 ? e.touches[0] : e;
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
       return {
-        x: (point.clientX - rect.left) * (SIZE / rect.width),
-        y: (point.clientY - rect.top) * (SIZE / rect.height),
+        x: (clientX - rect.left) * (canvas.width / rect.width),
+        y: (clientY - rect.top) * (canvas.height / rect.height),
       };
     }
 
@@ -618,8 +347,6 @@
     canvas.addEventListener('touchmove', moveDrag, { passive: false });
     window.addEventListener('touchend', endDrag);
 
-    // Render awal saat halaman dibuka
-    window.addEventListener('load', render);
     render();
   </script>
 </body>
